@@ -46,14 +46,67 @@ router.get('/platform-stats', async (req, res, next) => {
   }
 });
 
+router.get('/live-matches', async (req, res, next) => {
+  try {
+    const matches = await Match.find({
+      isPublic: true,
+      status: { $in: ['live', 'paused', 'innings_break'] }
+    })
+      .select('title matchCode venue oversPerInnings ballType status currentInningsNumber teamA teamB result updatedAt matchDate')
+      .sort({ updatedAt: -1 })
+      .limit(12)
+      .lean();
+
+    if (!matches.length) {
+      return res.json({ success: true, matches: [] });
+    }
+
+    const matchIds = matches.map((m) => m._id);
+    const innings = await Innings.find({ matchId: { $in: matchIds } })
+      .select('matchId inningsNumber battingTeamName bowlingTeamName totalRuns wickets oversString target computedState.strikerId computedState.nonStrikerId computedState.currentBowlerId computedState.battingStats computedState.bowlingStats computedState.currentRunRate')
+      .lean();
+
+    const innMap = {};
+    for (const inn of innings) {
+      const k = String(inn.matchId);
+      if (!innMap[k]) innMap[k] = [];
+      innMap[k].push(inn);
+    }
+
+    const enriched = matches.map((m) => {
+      const mInns = (innMap[String(m._id)] || []).sort((a, b) => a.inningsNumber - b.inningsNumber);
+      return {
+        ...m,
+        inningsSummary: mInns.map((inn) => ({
+          inningsNumber: inn.inningsNumber,
+          battingTeamName: inn.battingTeamName,
+          bowlingTeamName: inn.bowlingTeamName,
+          totalRuns: inn.totalRuns,
+          wickets: inn.wickets,
+          oversString: inn.oversString,
+          target: inn.target,
+          currentRunRate: inn.computedState?.currentRunRate || 0,
+          striker: inn.computedState?.strikerId ? inn.computedState?.battingStats?.[inn.computedState.strikerId] : null,
+          bowler: inn.computedState?.currentBowlerId ? inn.computedState?.bowlingStats?.[inn.computedState.currentBowlerId] : null
+        }))
+      };
+    });
+
+    res.json({ success: true, matches: enriched });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/matches/:idOrCode', async (req, res, next) => {
   try {
-    const val = req.params.idOrCode;
+    const val = String(req.params.idOrCode || '').trim();
     const isObjId = /^[0-9a-fA-F]{24}$/.test(val);
     const match = await Match.findOne(isObjId ? { _id: val } : { matchCode: val.toUpperCase() })
       .populate('tournamentId', 'name village')
       .lean();
-    if (!match || !match.isPublic) {
+    // Allow public matches, OR exact matchCode lookup shared directly by the scorer
+    if (!match || (isObjId && !match.isPublic)) {
       return res.status(404).json({ success: false, message: 'Public match not found.' });
     }
     const innings = await Innings.find({ matchId: match._id }).sort({ inningsNumber: 1 }).lean();

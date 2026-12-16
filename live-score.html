@@ -74,8 +74,10 @@
             <button type="button" class="sc-topbar-icon-btn sc-aspect-btn" id="openScorecardMiniBtn" title="Full Scorecard" aria-label="Full Scorecard">
               <i class="fa-solid fa-table-list"></i>
             </button>
+            <button type="button" class="sc-topbar-icon-btn" id="shareMatchBtn" title="Share Live Score Link" aria-label="Share Live Score Link">
+              <i class="fa-solid fa-share-nodes"></i>
+            </button>
             <button type="button" class="sc-appbar-icon-btn hidden" id="outdoorModeBtn"></button>
-            <button type="button" class="sc-appbar-icon-btn hidden" id="shareMatchBtn"></button>
             <button type="button" class="btn btn-primary btn-sm hidden" id="matchControlsBtn">Controls</button>
             <span class="badge badge-live hidden" id="matchStatusBadge"><span class="live-dot"></span>LIVE</span>
           </div>
@@ -110,8 +112,11 @@
 
             <div id="freeHitBanner" class="free-hit-banner hidden">⚡ FREE HIT NEXT BALL</div>
 
-            <div class="sc-main-bottom-row">
+            <div class="sc-main-bottom-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <div class="sc-equation-line" id="scHighlightLine">Projected Score: 0 (at current CRR 0.00)</div>
+              <button type="button" id="shareLiveBannerBtn" class="btn btn-primary btn-sm" style="min-height:30px;padding:4px 12px;font-size:0.78rem;border-radius:999px;">
+                <i class="fa-solid fa-share-nodes"></i> Share Live Link
+              </button>
             </div>
 
             <!-- hidden metric fallbacks -->

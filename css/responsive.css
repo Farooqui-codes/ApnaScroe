@@ -55,8 +55,22 @@ body.scoring-active .main-area {
     font-size: 1.05rem;
     font-weight: 800;
   }
-  .topbar .icon-btn {
+  .topbar .icon-btn,
+  .topbar .topbar-left .icon-btn,
+  .topbar .topbar-actions .icon-btn {
+    background: rgba(255, 255, 255, 0.2) !important;
+    border: 1px solid rgba(255, 255, 255, 0.42) !important;
     color: #FFFFFF !important;
+  }
+  .topbar .btn-secondary {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #0F3822 !important;
+    border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  }
+  .topbar .profile-trigger-btn {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #0F3822 !important;
+    border: 1px solid rgba(255, 255, 255, 0.85) !important;
   }
   .mobile-back-btn {
     display: inline-flex !important;

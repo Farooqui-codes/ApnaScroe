@@ -84,12 +84,41 @@
       if (teamsEl) teamsEl.textContent = `${teamAName} vs ${teamBName}`;
       if (scoreEl) scoreEl.textContent = scoreStr;
       if (metaEl) metaEl.textContent = `${(activeInn && activeInn.battingTeamName) || teamAName} batting • ${ovStr}`;
-      if (ctaBtn) ctaBtn.href = `/live-score.html?matchId=${activeLiveMatch._id}`;
-      if (scBtn) scBtn.href = `/scorecard.html?matchId=${activeLiveMatch._id}`;
+      if (ctaBtn) {
+        ctaBtn.href = `/live-score.html?matchId=${activeLiveMatch._id}`;
+        ctaBtn.textContent = 'Continue Scoring →';
+      }
+      if (scBtn) {
+        scBtn.href = `/scorecard.html?matchId=${activeLiveMatch._id}`;
+        scBtn.classList.remove('hidden');
+      }
+      const badgeEl = heroCard.querySelector('.badge');
+      if (badgeEl) {
+        badgeEl.className = 'badge badge-live';
+        badgeEl.innerHTML = '<span class="live-dot"></span>LIVE MATCH IN PROGRESS';
+      }
 
       heroCard.classList.remove('hidden');
     } else if (heroCard) {
-      heroCard.classList.add('hidden');
+      const teamsEl = document.getElementById('activeMatchTeams');
+      const scoreEl = document.getElementById('activeMatchScore');
+      const metaEl = document.getElementById('activeMatchMeta');
+      const ctaBtn = document.getElementById('activeMatchCtaBtn');
+      const scBtn = document.getElementById('activeMatchScorecardBtn');
+      const badgeEl = heroCard.querySelector('.badge');
+      if (badgeEl) {
+        badgeEl.className = 'badge badge-neutral';
+        badgeEl.textContent = 'LIVE STATUS';
+      }
+      if (teamsEl) teamsEl.textContent = 'Not a single match is live now';
+      if (scoreEl) scoreEl.textContent = '';
+      if (metaEl) metaEl.textContent = 'Start a new match to broadcast live ball-by-ball scores.';
+      if (ctaBtn) {
+        ctaBtn.href = '/match-create.html';
+        ctaBtn.textContent = 'Start Match →';
+      }
+      if (scBtn) scBtn.classList.add('hidden');
+      heroCard.classList.remove('hidden');
     }
 
     if (!merged.length) {

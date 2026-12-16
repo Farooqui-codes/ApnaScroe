@@ -155,14 +155,21 @@
         position: sticky;
         top: 0;
         z-index: 60;
-        background: transparent;
-        border-bottom: 1px solid transparent;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border-color);
         padding: 10px 18px;
+        box-shadow: var(--shadow-sm);
         transition:
           background-color 0.22s ease,
           box-shadow 0.22s ease,
           transform 0.24s ease,
           border-color 0.22s ease;
+      }
+      [data-theme="dark"] .lp-nav {
+        background: rgba(17, 36, 26, 0.96);
+        border-bottom-color: #254B37;
       }
       .lp-nav.lp-nav--solid {
         background: var(--bg-surface);
@@ -187,7 +194,10 @@
         gap: 10px;
         font-weight: 900;
         font-size: 1.12rem;
-        color: var(--text-primary);
+        color: #0F3822;
+      }
+      [data-theme="dark"] .lp-brand {
+        color: #E2F1E6;
       }
       .lp-brand img {
         width: 38px;
@@ -200,6 +210,48 @@
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
+      }
+      .lp-nav-links .btn-secondary,
+      .lp-nav-links .icon-btn {
+        background: #E8F5EC;
+        color: #0F3822;
+        border: 1.5px solid #81AA97;
+      }
+      .lp-nav-links .btn-secondary:hover,
+      .lp-nav-links .icon-btn:hover {
+        background: #D6EEDF;
+        border-color: #208B4E;
+        color: #0F3822;
+      }
+      [data-theme="dark"] .lp-nav-links .btn-secondary,
+      [data-theme="dark"] .lp-nav-links .icon-btn {
+        background: #162E21;
+        color: #E2F1E6;
+        border-color: #397053;
+      }
+      .lp-live-match-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background: var(--bg-surface);
+        border: 1.5px solid var(--border-color);
+        border-radius: 14px;
+        padding: 16px;
+        color: var(--text-primary);
+        text-decoration: none;
+        box-shadow: var(--shadow-sm);
+        transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      }
+      .lp-live-match-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--brand-primary);
+        box-shadow: var(--shadow-md);
+      }
+      .about-modal-dialog {
+        max-width: 920px;
+        width: 100%;
+        max-height: 88vh;
+        overflow-y: auto;
       }
       .lp-container {
         max-width: 1140px;
@@ -436,6 +488,7 @@
           <a href="/match-create.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-baseball-bat-ball"></i> New Match</a>
           <a href="/team.html" class="btn btn-secondary btn-sm"><i class="fa-solid fa-users"></i> Teams</a>
           <a href="/my-matches.html" class="btn btn-secondary btn-sm"><i class="fa-solid fa-clock-rotate-left"></i> History</a>
+          <button type="button" class="btn btn-secondary btn-sm" id="openAboutNavBtn"><i class="fa-solid fa-circle-info"></i> About This App</button>
           <button
             type="button"
             class="icon-btn"
@@ -463,14 +516,23 @@
             Start scoring your gully, club, or tennis-ball match in 15 seconds —
             no sign-up or internet needed.
           </p>
-          <a
-            href="/match-create.html"
-            id="continueGuestBtn"
-            class="btn btn-primary btn-lg btn-ripple"
-            style="min-width: 240px; display:inline-flex; align-items:center; justify-content:center; gap:8px;"
-          >
-            <i class="fa-solid fa-baseball-bat-ball"></i> Start match
-          </a>
+          <div class="flex-gap" style="flex-wrap:wrap;">
+            <a
+              href="/match-create.html"
+              id="continueGuestBtn"
+              class="btn btn-primary btn-lg btn-ripple"
+              style="min-width: 200px; display:inline-flex; align-items:center; justify-content:center; gap:8px;"
+            >
+              <i class="fa-solid fa-baseball-bat-ball"></i> Start match
+            </a>
+            <button
+              type="button"
+              id="heroAboutBtn"
+              class="btn btn-secondary btn-lg"
+            >
+              <i class="fa-solid fa-circle-info"></i> About This App
+            </button>
+          </div>
           <p class="text-sm text-muted mt-1" style="margin-bottom: 0">
             Instant cricket scoring • 100% Offline Ready • Ad-free
           </p>
@@ -480,23 +542,18 @@
           class="card lp-hero-visual"
           style="background: var(--bg-surface-alt)"
         >
-          <div class="lp-demo-bar">
-            <div class="flex-between">
-              <span class="badge badge-live"
-                ><span class="live-dot"></span>LIVE PREVIEW</span
-              >
-              <span style="font-size: 0.8rem; color: #c3ddc8"
-                >6 Overs • Tennis Ball</span
-              >
-            </div>
-            <div style="margin-top: 10px; font-size: 1.45rem; font-weight: 900">
-              Rampur Lions: 58/2
-              <span style="color: var(--brand-lime); font-size: 0.95rem"
-                >(4.3 ov)</span
-              >
-            </div>
-            <div style="font-size: 0.84rem; color: #e2f1e6; margin-top: 4px">
-              Aman* 28 (14) • Bowler: Suresh 2-18
+          <div id="heroLivePreviewCard">
+            <div class="lp-demo-bar">
+              <div class="flex-between">
+                <span class="badge badge-neutral" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.28);">LIVE PREVIEW</span>
+                <span style="font-size: 0.8rem; color: #c3ddc8">Checking live matches...</span>
+              </div>
+              <div style="margin-top: 10px; font-size: 1.15rem; font-weight: 800; color: #FFFFFF;">
+                Not a single match is live now
+              </div>
+              <div style="font-size: 0.84rem; color: #e2f1e6; margin-top: 4px">
+                Start a match to broadcast live ball-by-ball scores here.
+              </div>
             </div>
           </div>
           <div class="flex-between text-sm">
@@ -504,22 +561,7 @@
               class="float-slow"
               style="display: inline-flex; align-items: center; gap: 6px"
             >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-              >
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="9"
-                  fill="#208B4E"
-                  stroke="#9ADE68"
-                  stroke-width="2"
-                />
-              </svg>
+              <i class="fa-solid fa-circle-check" style="color: var(--brand-primary);"></i>
               Offline IndexedDB Sync
             </span>
             <strong style="color: var(--text-brand)">Ready</strong>
@@ -549,212 +591,26 @@
         </div>
       </section>
 
-      <!-- Features Section -->
-      <section class="lp-section" aria-labelledby="featuresHeading">
-        <div class="lp-section-head reveal">
-          <h2 id="featuresHeading">Everything You Need to Score Any Match</h2>
-          <p class="text-muted text-sm">
-            Simple for first-time scorers on the surface, powerful underneath.
-          </p>
-        </div>
-        <div class="lp-grid-3">
-          <article class="card reveal" data-delay="0">
-            <span class="lp-feature-icon" data-lp-icon="wifiOff"></span>
-            <h3 class="card-title">Offline Scoring</h3>
-            <p class="text-sm text-muted" style="margin: 6px 0 0">
-              Score ball-by-ball with zero signal on the field; auto-syncs when
-              internet returns.
-            </p>
-          </article>
-          <article class="card reveal" data-delay="70">
-            <span class="lp-feature-icon" data-lp-icon="settings"></span>
-            <h3 class="card-title">Custom Local Rules</h3>
-            <p class="text-sm text-muted" style="margin: 6px 0 0">
-              Configure one-tip catch, last-man batting, wide/no-ball, and gully
-              rules anytime.
-            </p>
-          </article>
-          <article class="card reveal" data-delay="140">
-            <span class="lp-feature-icon" data-lp-icon="trophy"></span>
-            <h3 class="card-title">Tournaments & NRR</h3>
-            <p class="text-sm text-muted" style="margin: 6px 0 0">
-              Manage Knockout or League fixtures with automatic points tables
-              and Net Run Rate.
-            </p>
-          </article>
-          <article class="card reveal" data-delay="210">
-            <span class="lp-feature-icon" data-lp-icon="barChart"></span>
-            <h3 class="card-title">Player Stats</h3>
-            <p class="text-sm text-muted" style="margin: 6px 0 0">
-              Track runs, wickets, strike rates, economy, and Orange & Purple
-              Cap leaderboards.
-            </p>
-          </article>
-          <article class="card reveal" data-delay="280">
-            <span class="lp-feature-icon" data-lp-icon="fileText"></span>
-            <h3 class="card-title">PDF Scorecards</h3>
-            <p class="text-sm text-muted" style="margin: 6px 0 0">
-              Download clean batting, bowling, extras, and fall-of-wickets PDFs
-              right away.
-            </p>
-          </article>
-          <article class="card reveal" data-delay="350">
-            <span class="lp-feature-icon" data-lp-icon="share"></span>
-            <h3 class="card-title">Live Sharing</h3>
-            <p class="text-sm text-muted" style="margin: 6px 0 0">
-              Share live match links and QR codes on WhatsApp so everyone can
-              follow along.
-            </p>
-          </article>
-        </div>
-      </section>
-
-      <!-- How It Works -->
-      <section class="lp-section" aria-labelledby="howItWorksHeading">
-        <div class="lp-section-head reveal">
-          <h2 id="howItWorksHeading">How It Works (3 Simple Steps)</h2>
-        </div>
-        <div class="steps-connector" aria-hidden="true">
-          <div class="steps-connector-fill"></div>
-        </div>
-        <div class="lp-grid-3">
-          <div class="card reveal" data-delay="0">
-            <span class="lp-step-num">1</span>
-            <h3 class="card-title">Set Up Your Match</h3>
-            <p class="text-sm text-muted" style="margin: 6px 0 0">
-              Enter Team A, Team B, overs (2, 4, 6, 8, or 10), and the toss
-              result.
-            </p>
-          </div>
-          <div class="card reveal" data-delay="90">
-            <span class="lp-step-num">2</span>
-            <h3 class="card-title">Score Every Ball</h3>
-            <p class="text-sm text-muted" style="margin: 6px 0 0">
-              Tap large one-handed buttons (0–6, Wide, No Ball, Out, Undo) with
-              instant feedback.
-            </p>
-          </div>
-          <div class="card reveal" data-delay="180">
-            <span class="lp-step-num">3</span>
-            <h3 class="card-title">Download & Share</h3>
-            <p class="text-sm text-muted" style="margin: 6px 0 0">
-              Export the full scorecard PDF and share the result on WhatsApp in
-              one tap.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- App Preview / Demo -->
-      <section class="lp-section" aria-labelledby="demoHeading">
-        <div class="lp-section-head reveal">
-          <h2 id="demoHeading">Built for Real Grounds</h2>
-          <p class="text-muted text-sm">
-            High-contrast Outdoor Mode for bright sunlight and instant
-            scorecards.
-          </p>
-        </div>
-        <div class="lp-grid-3">
-          <div class="card reveal" data-delay="0">
-            <div class="lp-preview-frame">
-              <img
-                src="/assets/images/apnascore-og-preview.jpg"
-                alt="ApnaScore Live Scoring Preview"
-                loading="lazy"
-                style="aspect-ratio: 16/9; object-fit: cover"
-              />
-              <span class="lp-preview-overlay">View Live Scorer</span>
+      <!-- Live Matches Section -->
+      <section class="lp-section" id="liveMatchesSection" aria-labelledby="liveMatchesHeading">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="liveMatchesHeading" style="display:flex;align-items:center;gap:8px;font-size:1.25rem;">
+                <span class="badge badge-live"><span class="live-dot"></span>LIVE</span>
+                Live Matches Right Now
+              </h2>
+              <p class="text-sm text-muted" style="margin:4px 0 0;">Click any live match below to watch its proper ball-by-ball live score.</p>
             </div>
-            <strong>Outdoor Sunlight Scorer</strong>
-            <p class="text-sm text-muted" style="margin: 4px 0 0">
-              High-contrast buttons designed to stay readable even in bright
-              afternoon sun.
-            </p>
+            <button type="button" class="btn btn-secondary btn-sm" id="refreshLiveFeedBtn">
+              <i class="fa-solid fa-rotate"></i> Refresh
+            </button>
           </div>
-          <div class="card reveal" data-delay="80">
-            <div
-              style="
-                border-radius: 10px;
-                background: var(--bg-surface-alt);
-                border: 1px solid var(--border-color);
-                padding: 14px;
-                margin-bottom: 10px;
-              "
-            >
-              <div class="flex-between text-sm">
-                <strong>Points Table (NRR)</strong
-                ><span class="badge badge-success">LIVE</span>
-              </div>
-              <div class="text-sm mt-1">1. Rampur Lions — 6 Pts (+1.840)</div>
-              <div class="text-sm">2. Bazaar Tigers — 4 Pts (+0.620)</div>
-              <div class="text-sm">3. Village Strikers — 2 Pts (-0.410)</div>
+          <div id="publicLiveMatchesList" class="lp-grid-3">
+            <div class="empty-state" style="grid-column:1/-1;padding:24px 12px;">
+              Checking live matches...
             </div>
-            <strong>Automatic Points Table</strong>
-            <p class="text-sm text-muted" style="margin: 4px 0 0">
-              Standings and Net Run Rate update automatically after every match.
-            </p>
           </div>
-          <div class="card reveal" data-delay="160">
-            <div
-              style="
-                border-radius: 10px;
-                background: var(--bg-surface-alt);
-                border: 1px solid var(--border-color);
-                padding: 14px;
-                margin-bottom: 10px;
-              "
-            >
-              <div class="flex-between text-sm">
-                <strong>Official PDF Export</strong
-                ><span class="badge badge-neutral">A4 PDF</span>
-              </div>
-              <div class="text-sm mt-1">• Batting & Bowling Figures</div>
-              <div class="text-sm">• Extras & Fall of Wickets</div>
-              <div class="text-sm">• Direct WhatsApp Share</div>
-            </div>
-            <strong>Instant Scorecard PDF</strong>
-            <p class="text-sm text-muted" style="margin: 4px 0 0">
-              Complete innings summary ready to save or share in one tap.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Testimonials -->
-      <section class="lp-section" aria-labelledby="testimonialsHeading">
-        <div class="lp-section-head reveal">
-          <h2 id="testimonialsHeading">
-            Trusted by Local Organizers & Captains
-          </h2>
-        </div>
-        <div class="lp-grid-3">
-          <blockquote class="card reveal" data-delay="0" style="margin: 0">
-            <p class="text-sm" style="margin: 0 0 8px">
-              "Our ground barely gets mobile signal, and ApnaScore still scores
-              smoothly offline and syncs everything later."
-            </p>
-            <footer class="text-sm text-muted">
-              <strong>— Imran Khan</strong>, Local Cup Organizer
-            </footer>
-          </blockquote>
-          <blockquote class="card reveal" data-delay="80" style="margin: 0">
-            <p class="text-sm" style="margin: 0 0 8px">
-              "Having one-tip catch and last-man batting rules built in makes
-              scoring our weekend matches effortless."
-            </p>
-            <footer class="text-sm text-muted">
-              <strong>— Vikas Yadav</strong>, Club Cricket Captain
-            </footer>
-          </blockquote>
-          <blockquote class="card reveal" data-delay="160" style="margin: 0">
-            <p class="text-sm" style="margin: 0 0 8px">
-              "Right after the final ball, we share the PDF scorecard in our
-              team WhatsApp group — everyone loves it."
-            </p>
-            <footer class="text-sm text-muted">
-              <strong>— Arjun Verma</strong>, Tournament Scorer
-            </footer>
-          </blockquote>
         </div>
       </section>
 
@@ -863,7 +719,7 @@
             </div>
             <div>
               <a
-                href="https://farooqui-umair-portfolio.fmdumair07.workers.dev/"
+                href="https://farooqui-dev.fmdumair07.workers.dev/"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn btn-primary btn-ripple"
@@ -884,7 +740,7 @@
           </div>
         </div>
         <div class="flex-gap text-sm">
-          <a href="#featuresHeading">About</a>
+          <button type="button" class="btn btn-ghost btn-sm" id="footerAboutBtn">About This App</button>
           <a
             href="https://wa.me/?text=Hi%20ApnaScore%20Team!"
             target="_blank"
@@ -906,6 +762,153 @@
       </div>
     </footer>
 
+    <!-- About This App Modal (Features, Offline Scoring, Custom Rules, Tournaments & NRR, How It Works, Grounds, Testimonials) -->
+    <div class="modal-backdrop" id="aboutAppModal">
+      <div class="modal-dialog about-modal-dialog">
+        <div class="modal-header">
+          <h3 class="modal-title"><i class="fa-solid fa-circle-info" style="color:var(--brand-primary);margin-right:6px;"></i>About ApnaScore</h3>
+          <button
+            type="button"
+            class="icon-btn"
+            id="closeAboutModalBtn"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:22px;">
+          <section>
+            <h4 style="margin:0 0 10px;font-size:1.1rem;">Everything You Need to Score Any Match</h4>
+            <div class="lp-grid-3">
+              <article class="card">
+                <span class="lp-feature-icon" data-lp-icon="wifiOff"></span>
+                <h3 class="card-title">Offline Scoring</h3>
+                <p class="text-sm text-muted" style="margin: 6px 0 0">
+                  Score ball-by-ball with zero signal on the field; auto-syncs when internet returns.
+                </p>
+              </article>
+              <article class="card">
+                <span class="lp-feature-icon" data-lp-icon="settings"></span>
+                <h3 class="card-title">Custom Settings &amp; Rules</h3>
+                <p class="text-sm text-muted" style="margin: 6px 0 0">
+                  Configure one-tip catch, last-man batting, wide/no-ball, and gully rules anytime.
+                </p>
+              </article>
+              <article class="card">
+                <span class="lp-feature-icon" data-lp-icon="trophy"></span>
+                <h3 class="card-title">Tournaments &amp; NRR</h3>
+                <p class="text-sm text-muted" style="margin: 6px 0 0">
+                  Manage Knockout or League fixtures with automatic points tables and Net Run Rate.
+                </p>
+              </article>
+              <article class="card">
+                <span class="lp-feature-icon" data-lp-icon="barChart"></span>
+                <h3 class="card-title">Player Stats</h3>
+                <p class="text-sm text-muted" style="margin: 6px 0 0">
+                  Track runs, wickets, strike rates, economy, and Orange &amp; Purple Cap leaderboards.
+                </p>
+              </article>
+              <article class="card">
+                <span class="lp-feature-icon" data-lp-icon="fileText"></span>
+                <h3 class="card-title">PDF Scorecards</h3>
+                <p class="text-sm text-muted" style="margin: 6px 0 0">
+                  Download clean batting, bowling, extras, and fall-of-wickets PDFs right away.
+                </p>
+              </article>
+              <article class="card">
+                <span class="lp-feature-icon" data-lp-icon="share"></span>
+                <h3 class="card-title">Live Sharing</h3>
+                <p class="text-sm text-muted" style="margin: 6px 0 0">
+                  Share live match links and QR codes on WhatsApp so everyone can follow along.
+                </p>
+              </article>
+            </div>
+          </section>
+
+          <section>
+            <h4 style="margin:0 0 10px;font-size:1.1rem;">How It Works (3 Simple Steps)</h4>
+            <div class="lp-grid-3">
+              <div class="card">
+                <span class="lp-step-num">1</span>
+                <h3 class="card-title">Set Up Your Match</h3>
+                <p class="text-sm text-muted" style="margin: 6px 0 0">
+                  Enter Team A, Team B, overs (2, 4, 6, 8, or 10), and the toss result.
+                </p>
+              </div>
+              <div class="card">
+                <span class="lp-step-num">2</span>
+                <h3 class="card-title">Score Every Ball</h3>
+                <p class="text-sm text-muted" style="margin: 6px 0 0">
+                  Tap large one-handed buttons (0–6, Wide, No Ball, Out, Undo) with instant feedback.
+                </p>
+              </div>
+              <div class="card">
+                <span class="lp-step-num">3</span>
+                <h3 class="card-title">Download &amp; Share</h3>
+                <p class="text-sm text-muted" style="margin: 6px 0 0">
+                  Export the full scorecard PDF and share the result on WhatsApp in one tap.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h4 style="margin:0 0 10px;font-size:1.1rem;">Built for Real Grounds</h4>
+            <div class="lp-grid-3">
+              <div class="card">
+                <strong>Outdoor Sunlight Scorer</strong>
+                <p class="text-sm text-muted" style="margin: 4px 0 0">
+                  High-contrast buttons designed to stay readable even in bright afternoon sun.
+                </p>
+              </div>
+              <div class="card">
+                <strong>Automatic Points Table (NRR)</strong>
+                <p class="text-sm text-muted" style="margin: 4px 0 0">
+                  Standings and Net Run Rate update automatically after every match.
+                </p>
+              </div>
+              <div class="card">
+                <strong>Instant Scorecard PDF</strong>
+                <p class="text-sm text-muted" style="margin: 4px 0 0">
+                  Complete innings summary (Batting, Bowling, Extras &amp; FOW) ready in one tap.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h4 style="margin:0 0 10px;font-size:1.1rem;">Trusted by Local Organizers &amp; Captains</h4>
+            <div class="lp-grid-3">
+              <blockquote class="card" style="margin: 0">
+                <p class="text-sm" style="margin: 0 0 8px">
+                  "Our ground barely gets mobile signal, and ApnaScore still scores smoothly offline and syncs everything later."
+                </p>
+                <footer class="text-sm text-muted"><strong>— Imran Khan</strong>, Local Cup Organizer</footer>
+              </blockquote>
+              <blockquote class="card" style="margin: 0">
+                <p class="text-sm" style="margin: 0 0 8px">
+                  "Having one-tip catch and last-man batting rules built in makes scoring our weekend matches effortless."
+                </p>
+                <footer class="text-sm text-muted"><strong>— Vikas Yadav</strong>, Club Cricket Captain</footer>
+              </blockquote>
+              <blockquote class="card" style="margin: 0">
+                <p class="text-sm" style="margin: 0 0 8px">
+                  "Right after the final ball, we share the PDF scorecard in our team WhatsApp group — everyone loves it."
+                </p>
+                <footer class="text-sm text-muted"><strong>— Arjun Verma</strong>, Tournament Scorer</footer>
+              </blockquote>
+            </div>
+          </section>
+        </div>
+
+        <div class="modal-footer">
+          <a href="/match-create.html" class="btn btn-primary">Start Scoring</a>
+          <button type="button" class="btn btn-secondary" id="closeAboutFooterBtn">Close</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Legal Info Modal -->
     <div class="modal-backdrop" id="legalModal">
       <div class="modal-dialog">
@@ -924,6 +927,7 @@
       </div>
     </div>
 
+    <script src="/socket.io/socket.io.js"></script>
     <script src="/js/icons.js"></script>
     <script src="/js/api.js"></script>
     <script src="/js/offline-sync.js"></script>
@@ -944,6 +948,171 @@
       });
       if ("serviceWorker" in navigator)
         navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+
+      // About This App Modal
+      const openAboutApp = () => document.getElementById("aboutAppModal")?.classList.add("open");
+      const closeAboutApp = () => document.getElementById("aboutAppModal")?.classList.remove("open");
+      document.getElementById("openAboutNavBtn")?.addEventListener("click", openAboutApp);
+      document.getElementById("heroAboutBtn")?.addEventListener("click", openAboutApp);
+      document.getElementById("footerAboutBtn")?.addEventListener("click", openAboutApp);
+      document.getElementById("closeAboutModalBtn")?.addEventListener("click", closeAboutApp);
+      document.getElementById("closeAboutFooterBtn")?.addEventListener("click", closeAboutApp);
+      document.getElementById("aboutAppModal")?.addEventListener("click", (e) => {
+        if (e.target && e.target.id === "aboutAppModal") closeAboutApp();
+      });
+
+      // Real-Time Live Matches Loader (Hero Live Preview + Dashboard Live Matches List)
+      async function loadLiveMatches() {
+        const listEl = document.getElementById("publicLiveMatchesList");
+        const heroEl = document.getElementById("heroLivePreviewCard");
+        const esc = ApnaUI.escapeHtml;
+
+        let combined = [];
+        try {
+          const res = await fetch("/api/public/live-matches").then((r) => r.json()).catch(() => null);
+          if (res && res.success && Array.isArray(res.matches)) {
+            combined = res.matches.map((m) => ({
+              ...m,
+              viewerUrl: "/public-match.html?id=" + encodeURIComponent(m.matchCode || m._id)
+            }));
+          }
+        } catch (_) {}
+
+        // Also include the current user's / guest's own active live matches if not already listed
+        try {
+          if (window.ApnaAPI && (ApnaAPI.getToken() || ApnaAPI.getGuestSession())) {
+            const mine = await ApnaAPI.get("/api/matches?mine=1&status=live,paused,innings_break", { silent: true }).catch(() => null);
+            if (mine && Array.isArray(mine.matches)) {
+              mine.matches.forEach((m) => {
+                if (!combined.some((x) => String(x._id) === String(m._id))) {
+                  combined.push({
+                    ...m,
+                    viewerUrl: m.isPublic || m.matchCode
+                      ? "/public-match.html?id=" + encodeURIComponent(m.matchCode || m._id)
+                      : "/live-score.html?matchId=" + encodeURIComponent(m._id)
+                  });
+                }
+              });
+            }
+          }
+          if (window.ApnaOffline) {
+            const locals = await ApnaOffline.getAllLocalMatches().catch(() => []);
+            locals.forEach((lm) => {
+              const m = lm.match;
+              if (m && ["live", "paused", "innings_break"].includes(m.status)) {
+                const exists = combined.some(
+                  (x) => String(x._id) === String(lm.serverMatchId || lm.localId) || (lm.clientMatchId && x.clientMatchId === lm.clientMatchId)
+                );
+                if (!exists) {
+                  combined.push({
+                    ...m,
+                    _id: lm.serverMatchId || lm.localId,
+                    viewerUrl: "/live-score.html?matchId=" + encodeURIComponent(lm.serverMatchId || lm.localId)
+                  });
+                }
+              }
+            });
+          }
+        } catch (_) {}
+
+        if (!combined.length) {
+          if (heroEl) {
+            heroEl.innerHTML = `
+              <div class="lp-demo-bar">
+                <div class="flex-between">
+                  <span class="badge badge-neutral" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.28);">LIVE PREVIEW</span>
+                  <span style="font-size: 0.8rem; color: #c3ddc8">No Live Match</span>
+                </div>
+                <div style="margin-top: 10px; font-size: 1.15rem; font-weight: 800; color: #FFFFFF;">
+                  Not a single match is live now
+                </div>
+                <div style="font-size: 0.84rem; color: #e2f1e6; margin-top: 4px">
+                  Start a match to see live ball-by-ball updates right here.
+                </div>
+              </div>
+            `;
+          }
+          if (listEl) {
+            listEl.innerHTML = `
+              <div class="empty-state" style="grid-column:1/-1;padding:28px 16px;">
+                <p style="margin:0 0 6px;font-size:1.05rem;font-weight:800;color:var(--text-primary);">Not a single match is live now</p>
+                <p class="text-sm text-muted" style="margin:0 0 14px;">Whenever a match goes live, click its card here to follow ball-by-ball scores.</p>
+                <a href="/match-create.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-baseball-bat-ball"></i> Start Match</a>
+              </div>
+            `;
+          }
+          return;
+        }
+
+        // Update Hero Live Preview with the top live match (clickable!)
+        const top = combined[0];
+        const topInns = Array.isArray(top.inningsSummary) ? top.inningsSummary : [];
+        const topInn = topInns[topInns.length - 1] || topInns[0];
+        const topTeam = (topInn && topInn.battingTeamName) || top.teamA?.name || "Team A";
+        const topScore = topInn ? `${topInn.totalRuns || 0}/${topInn.wickets || 0}` : "0/0";
+        const topOv = topInn ? `(${topInn.oversString || "0.0"} ov)` : "(0.0 ov)";
+        const topBatter = topInn?.striker ? `${topInn.striker.name}* ${topInn.striker.runs} (${topInn.striker.balls})` : top.title;
+        const topBowler = topInn?.bowler ? ` • Bowler: ${topInn.bowler.name} ${topInn.bowler.wickets}-${topInn.bowler.runs}` : "";
+
+        if (heroEl) {
+          heroEl.innerHTML = `
+            <a href="${esc(top.viewerUrl)}" style="display:block;text-decoration:none;color:inherit;">
+              <div class="lp-demo-bar">
+                <div class="flex-between">
+                  <span class="badge badge-live"><span class="live-dot"></span>LIVE NOW</span>
+                  <span style="font-size: 0.8rem; color: #c3ddc8">${Number(top.oversPerInnings || 6)} Overs • ${esc(top.venue || "Local Ground")}</span>
+                </div>
+                <div style="margin-top: 10px; font-size: 1.4rem; font-weight: 900; color:#FFFFFF;">
+                  ${esc(topTeam)}: ${topScore}
+                  <span style="color: var(--brand-lime); font-size: 0.95rem">${topOv}</span>
+                </div>
+                <div style="font-size: 0.84rem; color: #e2f1e6; margin-top: 4px">
+                  ${esc(topBatter)}${esc(topBowler)}
+                </div>
+                <div style="margin-top:8px;font-size:0.8rem;font-weight:700;color:var(--brand-lime);">
+                  Tap to watch live score &rarr;
+                </div>
+              </div>
+            </a>
+          `;
+        }
+
+        if (listEl) {
+          listEl.innerHTML = combined.map((m) => {
+            const inns = Array.isArray(m.inningsSummary) ? m.inningsSummary : [];
+            const inn = inns[inns.length - 1] || inns[0];
+            const scoreStr = inn ? `${inn.totalRuns || 0}/${inn.wickets || 0} (${inn.oversString || "0.0"} ov)` : "Match Live";
+            const batLine = inn?.battingTeamName ? `${inn.battingTeamName} batting` : (m.title || "Live Match");
+            return `
+              <a href="${esc(m.viewerUrl)}" class="lp-live-match-card">
+                <div class="flex-between">
+                  <span class="badge badge-live"><span class="live-dot"></span>LIVE</span>
+                  <span class="text-sm text-muted">${Number(m.oversPerInnings || 6)} Ov • ${esc(m.venue || "Ground")}</span>
+                </div>
+                <div>
+                  <strong style="font-size:1.05rem;color:var(--text-primary);display:block;">${esc(m.title || `${m.teamA?.name || "Team A"} vs ${m.teamB?.name || "Team B"}`)}</strong>
+                  <div class="text-sm text-muted" style="margin-top:2px;">${esc(batLine)}</div>
+                </div>
+                <div class="flex-between" style="padding-top:8px;border-top:1px solid var(--border-color);">
+                  <strong style="font-size:1.15rem;color:var(--brand-primary);">${esc(scoreStr)}</strong>
+                  <span class="btn btn-primary btn-sm" style="min-height:30px;padding:4px 10px;">Live Score &rarr;</span>
+                </div>
+              </a>
+            `;
+          }).join("");
+        }
+      }
+
+      loadLiveMatches();
+      document.getElementById("refreshLiveFeedBtn")?.addEventListener("click", loadLiveMatches);
+      setInterval(loadLiveMatches, 15000);
+      try {
+        if (typeof io !== "undefined") {
+          const liveSocket = io();
+          liveSocket.emit("join:live_feed");
+          liveSocket.on("live:update", () => loadLiveMatches());
+        }
+      } catch (_) {}
 
       async function loadRealTimeStats() {
         const mEl = document.getElementById("statMatchesCount");

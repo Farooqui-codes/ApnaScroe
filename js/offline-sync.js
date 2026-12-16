@@ -371,7 +371,7 @@
                 : undefined
             };
 
-            const res = await root.ApnaAPI.post('/api/sync/match', payload);
+            const res = await root.ApnaAPI.post('/api/sync/match', payload, { silent: true });
             if (res && res.success) {
               for (const ev of innEvents) {
                 ev.synced = true;

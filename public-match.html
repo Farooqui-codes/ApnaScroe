@@ -37,8 +37,10 @@
       </div>
     </div>
     <div class="topbar-actions">
-      <button type="button" class="btn btn-secondary btn-sm" id="pubCopyBtn">Copy Link</button>
-      <a id="pubWaBtn" target="_blank" rel="noopener" class="btn btn-primary btn-sm">WhatsApp</a>
+      <a href="/" class="btn btn-secondary btn-sm"><i class="fa-solid fa-house"></i> Home</a>
+      <button type="button" class="btn btn-secondary btn-sm" id="pubCopyBtn"><i class="fa-regular fa-copy"></i> Copy Link</button>
+      <a id="pubWaBtn" target="_blank" rel="noopener" class="btn btn-primary btn-sm"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+      <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Toggle dark mode"></button>
     </div>
   </header>
 
@@ -76,6 +78,7 @@
   <script src="/js/main.js"></script>
   <script>
     ApnaUI.applyTheme(localStorage.getItem('apnascore_theme') || 'light');
+    document.getElementById('themeToggleBtn')?.addEventListener('click', ApnaUI.toggleTheme);
     const id = new URLSearchParams(window.location.search).get('id');
     const shareUrl = window.location.href;
     document.getElementById('pubWaBtn').href = `https://wa.me/?text=${encodeURIComponent('Watch Live Cricket Score on ApnaScore: ' + shareUrl)}`;
@@ -86,30 +89,43 @@
       ApnaUI.showToast('Link copied!');
     };
 
+    let socketJoined = false;
     async function loadPublic() {
-      if (!id) return;
+      if (!id) {
+        document.getElementById('pubTitle').textContent = 'No match specified.';
+        return;
+      }
       try {
-        const res = await ApnaAPI.get(`/api/public/matches/${encodeURIComponent(id)}`);
+        const res = await ApnaAPI.get(`/api/public/matches/${encodeURIComponent(id)}`, { silent: true });
         renderPublic(res.match, res.innings || []);
-        if (typeof io !== 'undefined') {
+        if (typeof io !== 'undefined' && !socketJoined) {
+          socketJoined = true;
           const socket = io();
           socket.emit('join:match', String(res.match._id));
           socket.on('match:update', () => loadPublic());
         }
       } catch (err) {
-        document.getElementById('pubTitle').textContent = err.message;
+        document.getElementById('pubTitle').textContent = err.message || 'Match not found.';
       }
     }
 
     function renderPublic(m, innings) {
       const curr = innings.find((i) => i.inningsNumber === (m.currentInningsNumber || 1)) || innings[0];
       const st = curr?.computedState || {};
-      document.getElementById('pubStatusBadge').textContent = m.status.toUpperCase();
+      const statusBadge = document.getElementById('pubStatusBadge');
+      const isLive = ['live', 'paused', 'innings_break'].includes(m.status);
+      statusBadge.className = `badge ${isLive ? 'badge-live' : 'badge-success'}`;
+      statusBadge.innerHTML = isLive ? '<span class="live-dot"></span>LIVE' : ApnaUI.escapeHtml(String(m.status || 'completed').toUpperCase());
+
       document.getElementById('pubTitle').textContent = `${curr ? curr.battingTeamName : m.teamA.name} — ${m.title}`;
-      document.getElementById('pubVenue').textContent = `${m.venue} • ${(m.result && m.result.marginText) || ''}`;
+      document.getElementById('pubVenue').textContent = `${m.venue || 'Local Ground'} • ${m.oversPerInnings || 6} Ov${(m.result && m.result.marginText) ? ' • ' + m.result.marginText : ''}`;
       document.getElementById('pubScore').textContent = curr ? `${curr.totalRuns}/${curr.wickets}` : '0/0';
       document.getElementById('pubOvers').textContent = curr ? `(${curr.oversString} ov)` : '(0.0 ov)';
-      document.getElementById('pubMetrics').innerHTML = `<span>CRR: ${(st.currentRunRate || 0).toFixed(2)}</span>${curr?.target ? `<span>Target: ${curr.target}</span>` : ''}`;
+
+      const crr = (st.currentRunRate || 0).toFixed(2);
+      const rrrHtml = st.requiredRunRate ? `<span>RRR: ${Number(st.requiredRunRate).toFixed(2)}</span>` : '';
+      const targetHtml = curr?.target ? `<span>Target: ${curr.target}</span>` : '';
+      document.getElementById('pubMetrics').innerHTML = `<span>CRR: ${crr}</span>${targetHtml}${rrrHtml}`;
 
       const balls = (st.recentBalls || []).slice(-14);
       document.getElementById('pubRecentBalls').innerHTML = balls.map((b) => `<span class="ball-chip">${ApnaUI.escapeHtml(b.badge)}</span>`).join('') || '<span class="text-muted text-sm">No balls yet.</span>';
@@ -119,8 +135,28 @@
       const bw = st.currentBowlerId && st.bowlingStats?.[st.currentBowlerId];
       document.getElementById('pubCreaseCard').innerHTML = `
         <div class="form-grid-2">
-          <div><strong>Batsmen</strong><div class="mt-1">${sStat ? `${ApnaUI.escapeHtml(sStat.name)}* ${sStat.runs} (${sStat.balls})` : '-'}<br>${nsStat ? `${ApnaUI.escapeHtml(nsStat.name)} ${nsStat.runs} (${nsStat.balls})` : ''}</div></div>
+          <div><strong>Batsmen</strong><div class="mt-1">${sStat ? `${ApnaUI.escapeHtml(sStat.name)}* ${sStat.runs} (${sStat.balls}b)` : '-'}<br>${nsStat ? `${ApnaUI.escapeHtml(nsStat.name)} ${nsStat.runs} (${nsStat.balls}b)` : ''}</div></div>
           <div><strong>Bowler</strong><div class="mt-1">${bw ? `${ApnaUI.escapeHtml(bw.name)} ${bw.overs}-${bw.maidens}-${bw.runs}-${bw.wickets}` : '-'}</div></div>
+        </div>
+      `;
+
+      const batRows = (st.battingOrder || []).map((pid) => {
+        const b = st.battingStats?.[pid];
+        if (!b) return '';
+        return `<tr><td><strong>${ApnaUI.escapeHtml(b.name)}</strong><br><span class="text-sm text-muted">${ApnaUI.escapeHtml(b.dismissalText || 'not out')}</span></td><td class="num"><strong>${b.runs}</strong></td><td class="num">${b.balls}</td><td class="num">${b.fours}</td><td class="num">${b.sixes}</td><td class="num">${Number(b.strikeRate || 0).toFixed(1)}</td></tr>`;
+      }).join('');
+      const bowlRows = (st.bowlingOrder || []).map((pid) => {
+        const bwRow = st.bowlingStats?.[pid];
+        if (!bwRow) return '';
+        return `<tr><td><strong>${ApnaUI.escapeHtml(bwRow.name)}</strong></td><td class="num">${bwRow.overs}</td><td class="num">${bwRow.maidens}</td><td class="num">${bwRow.runs}</td><td class="num"><strong>${bwRow.wickets}</strong></td><td class="num">${Number(bwRow.economy || 0).toFixed(2)}</td></tr>`;
+      }).join('');
+      document.getElementById('pubScorecardCard').innerHTML = `
+        <div class="card-header"><h3 class="card-title">Live Scorecard</h3></div>
+        <div class="table-wrap mb-2">
+          <table class="data-table"><thead><tr><th>Batsman</th><th class="num">R</th><th class="num">B</th><th class="num">4s</th><th class="num">6s</th><th class="num">SR</th></tr></thead><tbody>${batRows || '<tr><td colspan="6">Waiting for batting...</td></tr>'}</tbody></table>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table"><thead><tr><th>Bowler</th><th class="num">O</th><th class="num">M</th><th class="num">R</th><th class="num">W</th><th class="num">ER</th></tr></thead><tbody>${bowlRows || '<tr><td colspan="6">Waiting for bowling...</td></tr>'}</tbody></table>
         </div>
       `;
 
@@ -129,6 +165,7 @@
       `).join('') || '<div class="text-muted text-sm">Waiting for live commentary...</div>';
     }
     loadPublic();
+    setInterval(loadPublic, 12000);
   </script>
 </body>
 </html>

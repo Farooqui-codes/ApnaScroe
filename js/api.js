@@ -69,9 +69,17 @@
       options.body = JSON.stringify(options.body);
     }
 
+    const isSilentPath =
+      Boolean(options.silent) ||
+      /\/api\/(scoring|sync|health|public\/live-matches|stats)\b/.test(path) ||
+      (typeof document !== 'undefined' && document.body && document.body.classList.contains('scoring-active'));
+
     let wakeTimer = null;
     const showWakeNotice = () => {
-      if (typeof document === 'undefined' || document.getElementById('apnaColdStartBanner')) return;
+      if (isSilentPath || typeof document === 'undefined') return;
+      if (sessionStorage.getItem('apna_wake_banner_shown') === '1') return;
+      if (document.getElementById('apnaColdStartBanner')) return;
+      sessionStorage.setItem('apna_wake_banner_shown', '1');
       const el = document.createElement('div');
       el.id = 'apnaColdStartBanner';
       el.className = 'cold-start-banner';
@@ -88,7 +96,9 @@
 
     let response;
     try {
-      wakeTimer = setTimeout(showWakeNotice, 2400);
+      if (!isSilentPath) {
+        wakeTimer = setTimeout(showWakeNotice, 4500);
+      }
       response = await fetch(path, Object.assign({}, options, { headers }));
     } catch (networkErr) {
       hideWakeNotice();
@@ -128,10 +138,10 @@
     getGuestSession,
     setGuestSession,
     clearGuestSession,
-    get: (p) => request(p, { method: 'GET' }),
-    post: (p, body) => request(p, { method: 'POST', body }),
-    put: (p, body) => request(p, { method: 'PUT', body }),
-    del: (p, body) => request(p, body !== undefined ? { method: 'DELETE', body } : { method: 'DELETE' }),
-    upload: (p, formData) => request(p, { method: 'POST', body: formData })
+    get: (p, opts) => request(p, Object.assign({ method: 'GET' }, opts || {})),
+    post: (p, body, opts) => request(p, Object.assign({ method: 'POST', body }, opts || {})),
+    put: (p, body, opts) => request(p, Object.assign({ method: 'PUT', body }, opts || {})),
+    del: (p, body, opts) => request(p, Object.assign(body !== undefined ? { method: 'DELETE', body } : { method: 'DELETE' }, opts || {})),
+    upload: (p, formData, opts) => request(p, Object.assign({ method: 'POST', body: formData }, opts || {}))
   };
 }(window));

@@ -487,7 +487,7 @@
       try {
         const canHitServer = navigator.onLine && !String(localKey).startsWith('cm_') && (ApnaAPI.getToken() || (ApnaAPI.getGuestSession() && ApnaAPI.getGuestSession().guestToken));
         if (canHitServer) {
-          const res = await ApnaAPI.post(`/api/scoring/${localKey}/event`, eventObj);
+          const res = await ApnaAPI.post(`/api/scoring/${localKey}/event`, eventObj, { silent: true });
           if (res && res.success) {
             eventObj.synced = true;
             await ApnaOffline.saveEventLocally(localKey, innNum, Object.assign({}, eventObj, { synced: true }));
@@ -1127,6 +1127,7 @@
 
     // Share modal
     document.getElementById('shareMatchBtn')?.addEventListener('click', openShareModal);
+    document.getElementById('shareLiveBannerBtn')?.addEventListener('click', openShareModal);
 
     // Acquire Wake Lock to keep screen on while scoring
     requestWakeLock();
@@ -1533,17 +1534,30 @@
   }
 
   async function openShareModal() {
-    if (!ApnaAuth.isLoggedIn() && (matchDoc.ownerType === 'guest' || ApnaAuth.isGuest())) {
-      if (window.ApnaMigrate) {
-        ApnaMigrate.showRestrictionPrompt('Create a free account to publish permanent public match links and share live score pages.');
-        return;
-      }
+    if (!matchDoc) return;
+    const localKey = matchDoc._id || matchDoc.clientMatchId;
+
+    // If match was created offline-first (cm_...) and user is online now, sync it so a live share link works
+    if (String(localKey).startsWith('cm_') && navigator.onLine && window.ApnaOffline) {
+      try {
+        await ApnaOffline.saveMatchLocally({ localId: localKey, match: matchDoc, innings: inningsList, syncStatus: 'pending' });
+        await ApnaOffline.syncAllPending();
+        const refreshed = await ApnaOffline.getLocalMatch(localKey);
+        if (refreshed && refreshed.match && refreshed.match._id) {
+          matchDoc = refreshed.match;
+          matchId = matchDoc._id;
+        }
+      } catch (_) {}
     }
-    const idOrCode = matchDoc.matchCode || matchDoc._id;
+
+    const idOrCode = matchDoc.matchCode || matchDoc._id || localKey;
     const url = `${window.location.origin}/public-match.html?id=${encodeURIComponent(idOrCode)}`;
+    const liveScoreStr = computedState ? `${computedState.totalRuns}-${computedState.wickets} (${computedState.oversString} ov)` : '';
+    const waShareMsg = `Watch Live Cricket Score: ${matchDoc.title || 'ApnaScore Match'}${liveScoreStr ? ` — ${liveScoreStr}` : ''}\n${url}`;
+
     document.getElementById('sharePublicUrlInput').value = url;
-    document.getElementById('whatsappShareBtn').href = `https://wa.me/?text=${encodeURIComponent(`Watch Live Score: ${matchDoc.title} on ApnaScore! ${url}`)}`;
-    document.getElementById('openScorecardPdfBtn').href = `/scorecard.html?matchId=${matchDoc._id}`;
+    document.getElementById('whatsappShareBtn').href = `https://wa.me/?text=${encodeURIComponent(waShareMsg)}`;
+    document.getElementById('openScorecardPdfBtn').href = `/scorecard.html?matchId=${encodeURIComponent(matchDoc._id || localKey)}`;
     document.getElementById('copyShareLinkBtn').onclick = () => {
       const inp = document.getElementById('sharePublicUrlInput');
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1557,8 +1571,14 @@
       }
       ApnaUI.showToast('Live match link copied!');
     };
+    const waTextBtn = document.getElementById('whatsappTextShareBtn');
+    if (waTextBtn) {
+      waTextBtn.onclick = () => {
+        window.open(`https://wa.me/?text=${encodeURIComponent(waShareMsg)}`, '_blank', 'noopener');
+      };
+    }
     try {
-      const qr = await ApnaAPI.get(`/api/public/matches/${idOrCode}/qr`);
+      const qr = await ApnaAPI.get(`/api/public/matches/${idOrCode}/qr`, { silent: true });
       document.getElementById('shareQrImg').src = qr.qrDataUrl;
     } catch (_) {}
     document.getElementById('shareModal').classList.add('open');
