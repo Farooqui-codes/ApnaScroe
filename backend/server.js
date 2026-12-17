@@ -27,6 +27,7 @@ const syncRoutes = require('./routes/syncRoutes');
 const publicRoutes = require('./routes/publicRoutes');
 const guestRoutes = require('./routes/guestRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 function createApp() {
   const app = express();
@@ -119,6 +120,7 @@ function createApp() {
   app.use('/api/public', publicRoutes);
   app.use('/api/guest', guestRoutes);
   app.use('/api/payments', paymentRoutes);
+  app.use('/api/admin', adminRoutes);
 
   // Block direct access to backend source or env files
   app.use('/backend', (_req, res) => res.status(403).json({ success: false, message: 'Forbidden' }));
